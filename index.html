@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="勤怠">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>勤怠管理</title>
+<style>
+:root{
+  --bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--line:#e5e7eb;
+  --primary:#2563eb;--green:#16a34a;--orange:#ea580c;--red:#dc2626;--sat:#2563eb;--sun:#dc2626;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b0f17;--card:#161b26;--text:#f3f4f6;--muted:#9ca3af;--line:#273042;--sat:#60a5fa;--sun:#f87171}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;font-size:16px}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(84px + env(safe-area-inset-bottom))}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 6px;max-width:560px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px;margin:0;color:var(--muted);font-weight:600}
+.sync{background:none;padding:4px 0;font-size:13px;color:var(--muted)}
+.sync::before{content:"●";margin-right:4px;color:var(--muted)}
+.sync.ok::before{color:var(--green)}.sync.pending::before,.sync.syncing::before{color:var(--orange)}.sync.error::before{color:var(--red)}
+.status{font-size:13px;margin:10px 0 0;line-height:1.6;word-break:break-all}
+.status.err{color:var(--red)}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.tab{display:none}.tab.on{display:block}
+.clock{font-size:56px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;letter-spacing:1px}
+.today{text-align:center;color:var(--muted);margin-top:2px}
+.badge{display:block;width:max-content;margin:12px auto 0;padding:4px 14px;border-radius:999px;font-size:14px;font-weight:700;color:#fff;background:var(--muted)}
+.badge.work{background:var(--green)}.badge.break{background:var(--orange)}.badge.done{background:var(--primary)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{background:var(--bg);border-radius:12px;padding:10px 12px}
+.kv small{display:block;color:var(--muted);font-size:12px}
+.kv b{font-size:22px;font-variant-numeric:tabular-nums}
+.btns{display:grid;gap:12px}
+button{font:inherit;border:0;border-radius:14px;padding:12px 16px;background:var(--line);color:var(--text);cursor:pointer}
+button:active{transform:scale(.98)}
+.big{font-size:22px;font-weight:700;padding:22px;color:#fff}
+.b-in{background:var(--green)}.b-out{background:var(--primary)}.b-brk{background:var(--orange)}
+.primary{background:var(--primary);color:#fff;font-weight:700}
+.danger{background:transparent;color:var(--red)}
+.full{width:100%}
+.monthbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.monthbar b{font-size:20px}
+.monthbar button{padding:8px 16px;font-size:18px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.sum small{display:block;color:var(--muted);font-size:12px}.sum b{font-size:18px;font-variant-numeric:tabular-nums}
+.list{background:var(--card);border-radius:16px;overflow:hidden;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .d{width:52px;font-weight:700;font-variant-numeric:tabular-nums}
+.row .d.sat{color:var(--sat)}.row .d.sun{color:var(--sun)}
+.row .t{flex:1;font-variant-numeric:tabular-nums}
+.row .t small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+.row .w{font-weight:700;font-variant-numeric:tabular-nums}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+h2{font-size:16px;margin:0 0 10px}
+p.note{color:var(--muted);font-size:13px;margin:8px 0 0;line-height:1.6}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+input,select{display:block;width:100%;font:inherit;font-size:17px;padding:10px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.brk{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+.brk input{margin:0}.brk button{padding:8px 12px}
+.subhead{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin:4px 0 8px}
+.subhead button{padding:6px 12px;font-size:14px}
+dialog{border:0;border-radius:18px;padding:18px;width:min(92vw,480px);background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h3{margin:0 0 14px}
+.actions{display:flex;gap:8px;margin-top:16px}.actions .sp{flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border-radius:0;padding:10px 0 12px;color:var(--muted);font-size:12px}
+nav button span{display:block;font-size:22px;line-height:1.2}
+nav button.on{color:var(--primary);font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111827;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;font-size:28px;padding:0;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header><h1>勤怠管理</h1><button class="sync" id="syncBadge">端末のみ</button></header>
+<main>
+  <!-- 打刻 -->
+  <section class="tab on" id="tab-punch">
+    <div class="card">
+      <div class="clock" id="clock">--:--:--</div>
+      <div class="today" id="todayLabel"></div>
+      <span class="badge" id="badge">未出勤</span>
+    </div>
+    <div class="card grid" id="todayInfo"></div>
+    <div class="btns" id="punchBtns"></div>
+  </section>
+
+  <!-- 履歴 -->
+  <section class="tab" id="tab-history">
+    <div class="monthbar">
+      <button id="prevM" aria-label="前の月">‹</button>
+      <b id="monthLabel"></b>
+      <button id="nextM" aria-label="次の月">›</button>
+    </div>
+    <div class="card sum" id="monthSum"></div>
+    <div class="list" id="histList"></div>
+    <button class="primary fab" id="addBtn" aria-label="記録を追加">＋</button>
+  </section>
+
+  <!-- 出力・設定 -->
+  <section class="tab" id="tab-export">
+    <div class="card">
+      <h2>CSV出力</h2>
+      <label>期間
+        <select id="expRange">
+          <option value="month">表示中の月</option>
+          <option value="all">すべて</option>
+        </select>
+      </label>
+      <div class="btns">
+        <button class="primary" id="csvDl">CSVをダウンロード</button>
+        <button id="csvShare">CSVを共有（メール・LINE等）</button>
+      </div>
+      <p class="note">Excelで文字化けしないよう UTF-8(BOM付き) で出力します。</p>
+    </div>
+    <div class="card">
+      <h2>Googleスプレッドシート連携</h2>
+      <label>ウェブアプリURL
+        <input type="url" id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </label>
+      <label>合言葉
+        <input type="text" id="apiToken" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <div class="btns">
+        <button class="primary" id="apiSave">接続する</button>
+        <button id="syncNow">今すぐ同期</button>
+        <button class="danger" id="apiOff">接続を解除</button>
+      </div>
+      <p class="status" id="syncStatus"></p>
+      <p class="note">打刻や修正は自動でスプレッドシートに送られます。電波がないときは端末に保存しておき、つながったときに送ります。設定方法は README.md を参照してください。</p>
+    </div>
+    <div class="card">
+      <h2>設定</h2>
+      <label>1日の所定労働時間（残業計算に使用）
+        <input type="number" id="stdHours" min="0" max="24" step="0.5">
+      </label>
+    </div>
+    <div class="card">
+      <h2>バックアップ</h2>
+      <div class="btns">
+        <button id="bkSave">バックアップを保存（JSON）</button>
+        <button id="bkLoad">バックアップから復元</button>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+      </div>
+      <p class="note">スプレッドシート連携をしていない場合、データはこの端末のブラウザ内にしかありません。復元すると、ファイル内の記録が追加・上書きされます（連携中はスプレッドシートにも反映）。</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="punch" class="on"><span>⏱</span>打刻</button>
+  <button data-tab="history"><span>📅</span>履歴</button>
+  <button data-tab="export"><span>⬇</span>出力・設定</button>
+</nav>
+
+<dialog id="dlg">
+  <h3 id="dlgTitle">記録の編集</h3>
+  <label>日付<input type="date" id="fDate"></label>
+  <div class="row2">
+    <label>出勤<input type="time" id="fIn"></label>
+    <label>退勤<input type="time" id="fOut"></label>
+  </div>
+  <div class="subhead">休憩 <button type="button" id="fAddBrk">＋ 休憩を追加</button></div>
+  <div id="fBreaks"></div>
+  <label>メモ<input type="text" id="fNote" placeholder="任意"></label>
+  <div class="actions">
+    <button class="danger" id="fDel">削除</button>
+    <span class="sp"></span>
+    <button id="fCancel">キャンセル</button>
+    <button class="primary" id="fSave">保存</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const KEY = 'kintai.v1';
+const WD = ['日','月','火','水','木','金','土'];
+const $ = id => document.getElementById(id);
+
+// ---------- データ ----------
+// db = {
+//   records: { 'YYYY-MM-DD': { in:'HH:MM', out:'HH:MM', breaks:[{s,e}], note } },
+//   settings: { stdMin:480 },
+//   api: { url, token } | null,          スプレッドシート連携先
+//   pending: { 'YYYY-MM-DD': 変更番号 },  まだ送っていない変更
+//   pendingSettings: 変更番号 | 0, lastSync: 時刻 | 0
+// }
+const DEFAULT_DB = () => ({ records: {}, settings: { stdMin: 480 }, api: null, pending: {}, pendingSettings: 0, lastSync: 0 });
+let db = load();
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.records) { delete d.active; return { ...DEFAULT_DB(), ...d }; }
+  } catch (e) {}
+  return DEFAULT_DB();
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+let changeSeq = Date.now();
+/** 記録を変更したら呼ぶ：未送信として印を付け、同期を予約する */
+function touch(...dates) {
+  dates.filter(Boolean).forEach(d => { db.pending[d] = ++changeSeq; });
+  save();
+  scheduleSync();
+}
+
+// ---------- 時間ユーティリティ ----------
+const pad = n => String(n).padStart(2, '0');
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const span = (s, e) => { let a = toMin(s), b = toMin(e); if (b < a) b += 1440; return b - a; }; // 日またぎ対応
+const fmtDur = m => m == null ? '' : `${Math.floor(m / 60)}:${pad(m % 60)}`;
+const wdOf = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).getDay(); };
+function breakMin(r, now) {
+  return (r.breaks || []).reduce((t, b) => {
+    if (b.s && b.e) return t + span(b.s, b.e);
+    if (b.s && now) return t + span(b.s, now);
+    return t;
+  }, 0);
+}
+function workMin(r, now) {
+  if (!r || !r.in) return null;
+  const end = r.out || now;
+  if (!end) return null;
+  return Math.max(0, span(r.in, end) - breakMin(r, r.out ? null : now));
+}
+const overMin = w => w == null ? null : Math.max(0, w - (db.settings.stdMin ?? 480));
+
+// ---------- 状態 ----------
+/** 勤務中の記録の日付（今日、または昼まではまだ終わっていない昨日の勤務＝夜勤） */
+function activeKey() {
+  const now = new Date();
+  const keys = [dkey(now)];
+  if (now.getHours() < 12) keys.push(dkey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)));
+  return keys.find(k => { const r = db.records[k]; return r && r.in && !r.out; }) || null;
+}
+function activeRec() { const k = activeKey(); return k ? db.records[k] : null; }
+function state() {
+  const r = activeRec();
+  if (r && r.in && !r.out) {
+    const lb = (r.breaks || []).at(-1);
+    return lb && !lb.e ? 'break' : 'work';
+  }
+  const t = db.records[dkey(new Date())];
+  if (t && t.in && t.out) return 'done';
+  return 'off';
+}
+
+// ---------- 打刻 ----------
+function punch(kind) {
+  const now = hm(new Date());
+  const today = dkey(new Date());
+  let key = today;
+  if (kind === 'in') {
+    const t = db.records[today];
+    if (t && t.out) {
+      if (!confirm('本日は退勤済みです。勤務を再開しますか？\n（退勤〜現在は休憩として記録されます）')) return;
+      t.breaks = t.breaks || [];
+      t.breaks.push({ s: t.out, e: now });
+      delete t.out;
+    } else {
+      db.records[today] = { in: now, breaks: [], note: t?.note || '' };
+    }
+    toast(`出勤 ${now} を記録しました`);
+  } else {
+    key = activeKey();
+    const r = key && db.records[key];
+    if (!r) return;
+    r.breaks = r.breaks || [];
+    const lb = r.breaks.at(-1);
+    if (kind === 'brkStart') { r.breaks.push({ s: now }); toast(`休憩開始 ${now}`); }
+    if (kind === 'brkEnd' && lb && !lb.e) { lb.e = now; toast(`休憩終了 ${now}`); }
+    if (kind === 'out') {
+      if (lb && !lb.e) lb.e = now;
+      r.out = now;
+      toast(`退勤 ${now} を記録しました`);
+    }
+  }
+  touch(key);
+  renderPunch();
+}
+
+function renderPunch() {
+  const st = state();
+  const badge = $('badge');
+  badge.className = 'badge ' + st;
+  badge.textContent = { off: '未出勤', work: '勤務中', break: '休憩中', done: '退勤済み' }[st];
+
+  const r = (st === 'work' || st === 'break') ? activeRec() : db.records[dkey(new Date())];
+  const now = hm(new Date());
+  const live = r && !r.out ? now : null;
+  $('todayInfo').innerHTML = `
+    <div class="kv"><small>出勤</small><b>${r?.in || '--:--'}</b></div>
+    <div class="kv"><small>退勤</small><b>${r?.out || '--:--'}</b></div>
+    <div class="kv"><small>休憩</small><b>${r ? fmtDur(breakMin(r, live)) : '0:00'}</b></div>
+    <div class="kv"><small>実働</small><b>${r ? fmtDur(workMin(r, live) ?? 0) : '0:00'}</b></div>`;
+
+  const B = (cls, k, label) => `<button class="big ${cls}" data-p="${k}">${label}</button>`;
+  $('punchBtns').innerHTML =
+    st === 'off' ? B('b-in', 'in', '出勤') :
+    st === 'work' ? B('b-brk', 'brkStart', '休憩開始') + B('b-out', 'out', '退勤') :
+    st === 'break' ? B('b-brk', 'brkEnd', '休憩終了') + B('b-out', 'out', '退勤') :
+    `<button data-p="in">勤務を再開する</button>`;
+}
+$('punchBtns').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) punch(b.dataset.p); });
+
+function tick() {
+  const d = new Date();
+  $('clock').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  $('todayLabel').textContent = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日(${WD[d.getDay()]})`;
+  if (d.getSeconds() === 0) renderPunch();
+}
+
+// ---------- 履歴 ----------
+let viewMonth = dkey(new Date()).slice(0, 7);
+function shiftMonth(n) {
+  const [y, m] = viewMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  viewMonth = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  renderHistory();
+}
+function monthKeys(ym) { return Object.keys(db.records).filter(k => k.startsWith(ym)).sort(); }
+
+function renderHistory() {
+  const [y, m] = viewMonth.split('-');
+  $('monthLabel').textContent = `${y}年${Number(m)}月`;
+  const keys = monthKeys(viewMonth);
+  let total = 0, over = 0, days = 0;
+  keys.forEach(k => {
+    const w = workMin(db.records[k]);
+    if (w != null) { total += w; over += overMin(w); days++; }
+  });
+  $('monthSum').innerHTML = `
+    <div><small>出勤日数</small><b>${days}日</b></div>
+    <div><small>合計実働</small><b>${fmtDur(total)}</b></div>
+    <div><small>残業</small><b>${fmtDur(over)}</b></div>`;
+
+  $('histList').innerHTML = keys.length ? keys.map(k => {
+    const r = db.records[k], wd = wdOf(k), w = workMin(r);
+    const cls = wd === 0 ? 'sun' : wd === 6 ? 'sat' : '';
+    const bm = breakMin(r);
+    const sub = [bm ? `休憩 ${fmtDur(bm)}` : '', r.note || ''].filter(Boolean).join('　');
+    return `<div class="row" data-k="${k}">
+      <div class="d ${cls}">${Number(k.slice(8))}(${WD[wd]})</div>
+      <div class="t">${r.in || '--:--'} – ${r.out || (k === activeKey() ? '勤務中' : '--:--')}${sub ? `<small>${esc(sub)}</small>` : ''}</div>
+      <div class="w">${w != null ? fmtDur(w) : ''}</div></div>`;
+  }).join('') : '<div class="empty">この月の記録はありません</div>';
+}
+$('prevM').onclick = () => shiftMonth(-1);
+$('nextM').onclick = () => shiftMonth(1);
+$('histList').addEventListener('click', e => { const r = e.target.closest('[data-k]'); if (r) openEdit(r.dataset.k); });
+$('addBtn').onclick = () => openEdit(null);
+
+// ---------- 編集ダイアログ ----------
+let editKey = null;
+function brkRow(b = {}) {
+  const div = document.createElement('div');
+  div.className = 'brk';
+  div.innerHTML = `<input type="time" value="${b.s || ''}"><span>〜</span><input type="time" value="${b.e || ''}"><button type="button">✕</button>`;
+  div.querySelector('button').onclick = () => div.remove();
+  $('fBreaks').appendChild(div);
+}
+function openEdit(k) {
+  editKey = k;
+  const r = k ? db.records[k] : { breaks: [] };
+  $('dlgTitle').textContent = k ? '記録の編集' : '記録の追加';
+  const today = dkey(new Date());
+  $('fDate').value = k || (viewMonth === today.slice(0, 7) ? today : viewMonth + '-01');
+  $('fIn').value = r.in || '';
+  $('fOut').value = r.out || '';
+  $('fNote').value = r.note || '';
+  $('fBreaks').innerHTML = '';
+  (r.breaks || []).forEach(brkRow);
+  $('fDel').style.visibility = k ? 'visible' : 'hidden';
+  $('dlg').showModal();
+}
+$('fAddBrk').onclick = () => brkRow();
+$('fCancel').onclick = () => $('dlg').close();
+$('fDel').onclick = () => {
+  if (!confirm(`${editKey} の記録を削除しますか？`)) return;
+  delete db.records[editKey];
+  touch(editKey); $('dlg').close(); refresh(); toast('削除しました');
+};
+$('fSave').onclick = () => {
+  const date = $('fDate').value;
+  if (!date) return alert('日付を入力してください');
+  const rec = {
+    in: $('fIn').value || undefined,
+    out: $('fOut').value || undefined,
+    breaks: [...$('fBreaks').children].map(d => {
+      const [s, e] = d.querySelectorAll('input');
+      return { s: s.value, e: e.value || undefined };
+    }).filter(b => b.s),
+    note: $('fNote').value.trim(),
+  };
+  if (rec.out && !rec.in) return alert('出勤時刻を入力してください');
+  if (date !== editKey && db.records[date] && !confirm(`${date} には既に記録があります。上書きしますか？`)) return;
+  if (editKey && date !== editKey) delete db.records[editKey];
+  db.records[date] = rec;
+  touch(date, editKey); $('dlg').close(); refresh(); toast('保存しました');
+};
+
+// ---------- CSV ----------
+function csvCell(v) {
+  v = v == null ? '' : String(v);
+  return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+function buildCsv(range) {
+  const keys = range === 'all' ? Object.keys(db.records).sort() : monthKeys(viewMonth);
+  const head = ['日付', '曜日', '出勤', '退勤', '休憩時間', '実働時間', '残業時間', '実働(時間・10進)', 'メモ'];
+  const rows = keys.map(k => {
+    const r = db.records[k], w = workMin(r);
+    return [k, WD[wdOf(k)], r.in || '', r.out || '', fmtDur(breakMin(r)), fmtDur(w), fmtDur(overMin(w)),
+      w != null ? (w / 60).toFixed(2) : '', r.note || ''];
+  });
+  return { keys, text: '﻿' + [head, ...rows].map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n' };
+}
+function csvName(range) { return range === 'all' ? `勤怠_全期間_${dkey(new Date())}.csv` : `勤怠_${viewMonth}.csv`; }
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+$('csvDl').onclick = () => {
+  const range = $('expRange').value, { keys, text } = buildCsv(range);
+  if (!keys.length) return toast('出力する記録がありません');
+  download(csvName(range), text, 'text/csv;charset=utf-8');
+};
+$('csvShare').onclick = async () => {
+  const range = $('expRange').value, { keys, text } = buildCsv(range);
+  if (!keys.length) return toast('出力する記録がありません');
+  const file = new File([text], csvName(range), { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: file.name }); } catch (e) {}
+  } else {
+    toast('この端末は共有に未対応です。ダウンロードを使ってください');
+  }
+};
+
+// ---------- 設定・バックアップ ----------
+$('stdHours').value = (db.settings.stdMin ?? 480) / 60;
+$('stdHours').onchange = e => {
+  const h = parseFloat(e.target.value);
+  if (isNaN(h) || h < 0) return;
+  db.settings.stdMin = Math.round(h * 60);
+  db.pendingSettings = ++changeSeq;
+  save(); refresh(); scheduleSync(); toast('保存しました');
+};
+$('bkSave').onclick = () => download(`勤怠バックアップ_${dkey(new Date())}.json`, JSON.stringify(db, null, 2), 'application/json');
+$('bkLoad').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || typeof d.records !== 'object') throw 0;
+    const keys = Object.keys(d.records).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k));
+    if (!confirm(`${keys.length}件の記録を復元します。同じ日付の記録は上書きされます。よろしいですか？`)) return;
+    keys.forEach(k => { db.records[k] = d.records[k]; });
+    touch(...keys); refresh(); toast('復元しました');
+  } catch (err) { alert('バックアップファイルを読み込めませんでした'); }
+};
+
+// ---------- スプレッドシート同期 ----------
+let syncing = false, syncAgain = false, syncTimer = null, syncError = '';
+function scheduleSync(delay = 400) {
+  if (!db.api) { renderSync(); return; }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(sync, delay);
+  renderSync();
+}
+async function sync() {
+  if (!db.api) return renderSync();
+  if (syncing) { syncAgain = true; return; }
+  syncing = true; renderSync();
+  const sent = { ...db.pending }, sentSettings = db.pendingSettings;
+  const ops = Object.keys(sent).map(d => db.records[d] ? { op: 'put', date: d, rec: db.records[d] } : { op: 'del', date: d });
+  if (sentSettings) ops.push({ op: 'settings', settings: db.settings });
+  try {
+    // text/plain で送ると Apps Script でも CORS の事前確認が不要になる
+    const res = await fetch(db.api.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: db.api.token, ops }),
+    });
+    let data;
+    try { data = await res.json(); } catch (e) { throw new Error('応答を読み取れません（URLやデプロイ設定を確認してください）'); }
+    if (!data.ok) throw new Error(data.error || '不明なエラー');
+    // 送れた分の印を外す（送信中にまた変更された日は残す）
+    for (const d in sent) if (db.pending[d] === sent[d]) delete db.pending[d];
+    if (sentSettings && db.pendingSettings === sentSettings) db.pendingSettings = 0;
+    // スプレッドシートの内容を正とし、まだ送っていない変更だけ手元のものを残す
+    const recs = data.records || {};
+    for (const d in db.pending) { if (db.records[d]) recs[d] = db.records[d]; else delete recs[d]; }
+    db.records = recs;
+    if (!db.pendingSettings && data.settings) {
+      db.settings = { ...db.settings, ...data.settings };
+      $('stdHours').value = db.settings.stdMin / 60;
+    }
+    db.lastSync = Date.now();
+    syncError = '';
+    save();
+    refresh();
+  } catch (e) {
+    syncError = navigator.onLine === false ? 'オフラインです（つながったら自動で送ります）' : e.message || String(e);
+  } finally {
+    syncing = false;
+    renderSync();
+    if (syncAgain) { syncAgain = false; scheduleSync(0); }
+  }
+}
+function pendingCount() { return Object.keys(db.pending).length + (db.pendingSettings ? 1 : 0); }
+function renderSync() {
+  const b = $('syncBadge'), s = $('syncStatus'), n = pendingCount();
+  const last = db.lastSync ? new Date(db.lastSync) : null;
+  const lastText = last ? `${last.getMonth() + 1}/${last.getDate()} ${hm(last)}` : 'なし';
+  let cls, label;
+  if (!db.api) { cls = ''; label = '端末のみ'; }
+  else if (syncing) { cls = 'syncing'; label = '同期中…'; }
+  else if (syncError) { cls = 'error'; label = n ? `未送信 ${n}件` : '同期エラー'; }
+  else if (n) { cls = 'pending'; label = `未送信 ${n}件`; }
+  else { cls = 'ok'; label = '同期済み'; }
+  b.className = 'sync ' + cls; b.textContent = label;
+  s.className = 'status' + (syncError ? ' err' : '');
+  s.textContent = !db.api ? '未接続：記録はこの端末にだけ保存されています'
+    : syncError ? `エラー：${syncError}`
+    : `接続中　最終同期：${lastText}${n ? `　未送信：${n}件` : ''}`;
+}
+$('syncBadge').onclick = () => { if (db.api) sync(); else document.querySelector('[data-tab=export]').click(); };
+$('syncNow').onclick = () => { if (db.api) sync(); else toast('先に接続してください'); };
+$('apiSave').onclick = async () => {
+  const url = $('apiUrl').value.trim(), token = $('apiToken').value.trim();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return alert('Apps Script のウェブアプリURL（https://script.google.com/... で始まるもの）を入力してください');
+  if (!token) return alert('合言葉を入力してください');
+  const isNew = !db.api || db.api.url !== url;
+  db.api = { url, token };
+  const local = Object.keys(db.records);
+  if (isNew && local.length && confirm(`この端末にある記録 ${local.length}件 をスプレッドシートに送りますか？\n（同じ日付の記録はこの端末の内容で上書きされます。「キャンセル」なら送らずに、スプレッドシートの内容を読み込みます）`)) {
+    local.forEach(d => { db.pending[d] = ++changeSeq; });
+  } else if (isNew) {
+    db.pending = {};
+  }
+  syncError = '';
+  save();
+  await sync();
+  toast(syncError ? '接続できませんでした' : '接続しました');
+};
+$('apiOff').onclick = () => {
+  if (pendingCount() && !confirm('まだスプレッドシートに送っていない変更があります。接続を解除しますか？')) return;
+  db.api = null; db.pending = {}; db.pendingSettings = 0; db.lastSync = 0; syncError = '';
+  save(); renderSync(); toast('接続を解除しました');
+};
+if (db.api) { $('apiUrl').value = db.api.url; $('apiToken').value = db.api.token; }
+window.addEventListener('online', () => scheduleSync(0));
+
+// ---------- 共通 ----------
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+function refresh() { renderPunch(); renderHistory(); }
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + b.dataset.tab));
+  refresh();
+});
+// アプリに戻ってきたら最新の内容を取り込む（他の端末やシートでの変更を反映）
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { db = load(); refresh(); scheduleSync(0); } });
+
+refresh(); renderSync(); tick(); setInterval(tick, 1000);
+scheduleSync(0);
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
